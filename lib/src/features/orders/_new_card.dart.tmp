@@ -1,0 +1,162 @@
+  Widget _buildOrderCard(dynamic order, String id) {
+    final apiOrderId = (order['orderId'] ?? order['orderNumber'] ?? id).toString();
+    final shortId = id.length > 8 ? id.substring(id.length - 8) : id;
+    final status = (order['status'] ?? 'PENDING').toString().toUpperCase();
+    final cName = (order['user']?['name'] ?? order['customer']?['name'] ?? 'Guest').toString();
+    final paymentStatus = (order['paymentStatus'] ?? 'Due').toString();
+    final bool isPaid = paymentStatus.toUpperCase() == 'PAID';
+    final bool isSub = (order['orderType'] ?? '') == 'Subscription';
+
+    double totalAmt = 0;
+    for (final key in ['price', 'totalAmount', 'amount', 'total', 'grandTotal']) {
+      final v = order[key];
+      if (v != null) {
+        final d = double.tryParse(v.toString());
+        if (d != null && d > 0) { totalAmt = d; break; }
+      }
+    }
+
+    Color statusColor;
+    Color statusBg;
+    switch (status) {
+      case 'DELIVERED':
+      case 'COMPLETED':
+        statusColor = AppColors.statusDelivered;
+        statusBg = AppColors.successLight;
+        break;
+      case 'CANCELLED':
+      case 'REJECTED':
+        statusColor = AppColors.statusCancelled;
+        statusBg = AppColors.errorLight;
+        break;
+      case 'PENDING':
+        statusColor = AppColors.warning;
+        statusBg = AppColors.warningLight;
+        break;
+      case 'ACCEPTED':
+        statusColor = AppColors.primary;
+        statusBg = AppColors.primaryLight;
+        break;
+      case 'OUT FOR DELIVERY':
+      case 'SHIPPED':
+        statusColor = AppColors.statusDelivering;
+        statusBg = AppColors.statusDelivering.withValues(alpha: 0.1);
+        break;
+      default:
+        statusColor = AppColors.primaryMid;
+        statusBg = AppColors.primaryMid.withValues(alpha: 0.1);
+    }
+
+    return GestureDetector(
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => _OrderDetailPage(order: order, id: id, apiOrderId: apiOrderId),
+        ),
+      ),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.slate100),
+          boxShadow: const [BoxShadow(color: Color(0x0A000000), blurRadius: 6, offset: Offset(0, 2))],
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: isSub
+                    ? AppColors.primaryMid.withValues(alpha: 0.1)
+                    : AppColors.primaryLight,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                isSub ? Icons.repeat_rounded : Icons.shopping_bag_outlined,
+                size: 18,
+                color: isSub ? AppColors.primaryMid : AppColors.primary,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(children: [
+                    Text(
+                      '#$shortId',
+                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: AppColors.textPrimary),
+                    ),
+                    if (isSub) ...[
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryMid.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: const Text('SUB', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w800, color: AppColors.primaryMid)),
+                      ),
+                    ],
+                  ]),
+                  const SizedBox(height: 2),
+                  Row(children: [
+                    const Icon(Icons.person_rounded, size: 11, color: AppColors.textSecondary),
+                    const SizedBox(width: 3),
+                    Flexible(
+                      child: Text(
+                        cName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                      ),
+                    ),
+                  ]),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(color: statusBg, borderRadius: BorderRadius.circular(6)),
+                  child: Text(
+                    status.isEmpty ? 'PENDING' : status,
+                    style: TextStyle(color: statusColor, fontSize: 9, fontWeight: FontWeight.w800),
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  '?${totalAmt.toStringAsFixed(0)}',
+                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: AppColors.textPrimary),
+                ),
+                const SizedBox(height: 2),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: isPaid ? AppColors.successLight : AppColors.warningLight,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    paymentStatus,
+                    style: TextStyle(
+                      color: isPaid ? AppColors.success : AppColors.warning,
+                      fontSize: 9,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(width: 6),
+            const Icon(Icons.chevron_right_rounded, size: 16, color: AppColors.slate300),
+          ],
+        ),
+      ),
+    );
+  }
